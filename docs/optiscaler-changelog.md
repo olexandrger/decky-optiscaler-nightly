@@ -1,4 +1,4 @@
-<!-- OptiScaler's v10 changelog (the 'nightly' release of optiscaler/OptiScaler) as last reviewed; scripts/optiscaler_review.py replaces it. sha256 a4fc44e07fef -->
+<!-- OptiScaler's v10 changelog (the 'nightly' release of optiscaler/OptiScaler) as last reviewed; scripts/optiscaler_review.py replaces it. sha256 6b230cfcf968 -->
 
 # Downloads for Nightly build can now be found [HERE](https://github.com/optiscaler/OptiScaler-nightly/releases)
 
@@ -114,7 +114,7 @@
 - Only works with first person perspective games, only mouse, no controller
   - _If possible, disable any mouse/camera smoothing in the game_
 
-### Added XeFG input and enable low latency input/output (@dashdogy, @FakeMichau)
+### Added XeFG input and enable Low Latency input/output (@dashdogy, @FakeMichau)
 - XeFG input lets a game's own XeSS FG feed any FG output.
 - The FG output now sets the latency output (XeFG: XeLL, DLSSG: Reflex, FSR-FG: AntiLag 2 on AMD, Reflex on NVIDIA, XeLL on Intel)
 - Allow Reflex and AntiLag 2 as the low latency output with XeFG
@@ -150,6 +150,7 @@
 #### Added ability to **use XeLL on non-Intel GPUs** without using XeFG (@FakeMichau)
 - _Requires using the XeFG swapchain, but FG itself is not active._
 - **_Force XeLL_** in the overlay under Fakenvapi, or `ForceXeLL=` option in **OptiScaler.ini**
+- **_Kinda irrelevant now with LL inputs/outputs_**
 
 #### Extract depth and MVs for XeSS inputs in Unreal Engine games (@FakeMichau)
 - Should allow you to use XeSS in UE games without having to worry about it being unsuitable for FG or DLSS/FSR2/FSR3
@@ -176,7 +177,7 @@
 ## Minor features with v10
 
 - Added a **magnifier** for maximum pixel peeping (@FakeMichau)
-  - _Supports DX12 upscalers, native DX11 upscalers, Vulkan for now_
+  - _Should support all upscalers_
   - Can be enabled from the Magnifier section in Opti Overlay
 - Fixed GPU detection and Reflex timings overlay on native Vulkan games (@Astyyyyy)
 - Hash game exe when making a report (@FakeMichau)
