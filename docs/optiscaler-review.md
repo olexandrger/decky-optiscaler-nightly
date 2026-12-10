@@ -12,12 +12,14 @@ deleted in the commit that resolves it, and that commit's message is its record
 (`git log --grep "OptiScaler review"`). The v10 changelog as last reviewed is
 in `optiscaler-changelog.md`, replaced at each review.
 
-reviewed: a50c3d8b nightly-20261208
+reviewed: a00b7229 nightly-20261209
 
 ## Open
 
 Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recommendation>.`
 Once reported, " Reported <date>, awaiting a decision." is appended.
+
+- [ ] latencyflex2-output (a00b7229): LatencyFleX 2 low latency output (LowLatencyMode 8, Config.h, menu_common.cpp) for vkd3d-proton/DXVK, Auto's pick on a Deck; the ini comment omits 8 -- recommend offering it in the panel's low latency choice. Reported 2026-12-10, awaiting a decision.
 
 ## Rules
 
