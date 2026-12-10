@@ -459,6 +459,11 @@ export interface LiveStatus {
   /** The type OptiScaler shows for "auto" (Config.h's default). */
   fps_overlay_default?: number;
   /**
+   * OptiScaler's low latency outputs ([fakenvapi] LowLatencyOutput), from the
+   * bundled dll's own Config.h (LowLatencyMode): the ini's comment lists only some.
+   */
+  low_latency_outputs?: { value: string; name: string }[];
+  /**
    * Whether the game's copy of the in-game plugin is the one this build ships.
    * Updating the Decky plugin leaves every game on the ASI it was set up with,
    * and an old one attaches and answers normally — it just has nothing to say

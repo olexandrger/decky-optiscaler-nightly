@@ -1302,6 +1302,7 @@ class OptiScalerService:
         report["live_keys"] = sorted(live.LIVE_FIELDS)
         report["fps_overlay_types"] = live.FPS_OVERLAY_TYPES
         report["fps_overlay_default"] = live.FPS_OVERLAY_DEFAULT
+        report["low_latency_outputs"] = live.LOW_LATENCY_OUTPUTS
         return report
 
     async def install_live(self, target_dir):

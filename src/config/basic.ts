@@ -521,6 +521,68 @@ export function multiplierChoices(
   };
 }
 
+// -- Low latency output -----------------------------------------------------
+
+/**
+ * What OptiScaler translates the game's low latency (Reflex, AntiLag 2, XeLL)
+ * into: [fakenvapi] LowLatencyOutput, a LowLatencyMode number. Config.cpp takes
+ * only the numbers above Auto (1); 0, 1 and "auto" are all Auto, which on a
+ * Steam Deck (vkd3d-proton and DXVK, no Reflex) is LatencyFleX 2 where the
+ * bundled OptiScaler has it.
+ */
+export const LOW_LATENCY_SECTION = "fakenvapi";
+export const LOW_LATENCY_KEY = "LowLatencyOutput";
+
+/** OptiScaler's own names for its outputs (menu_common.cpp lowLatencyOutput). */
+const LOW_LATENCY_LABELS: Record<string, string> = {
+  LatencyFlex: "LatencyFlex",
+  LatencyFlex2: "LatencyFleX 2",
+  AntiLag2: "FSR Anti-Lag 2.0",
+  AntiLagVk: "AntiLag Vk",
+  XeLL: "XeLL",
+  Reflex: "Reflex",
+  FpsLimiter: "FPS Limiter (FPS only)",
+};
+
+/** Which GPUs each output runs on (InputCommon::output_unavailable); others run anywhere. */
+const LOW_LATENCY_VENDOR: Record<string, string> = { Reflex: "nvidia", AntiLag2: "amd", XeLL: "intel" };
+
+export interface LowLatencyChoices {
+  options: { data: string; label: string }[];
+  /** The output in effect: AUTO, or one of OptiScaler's numbers. */
+  selected: string;
+  describe: (value: string) => string;
+  changes: (value: string) => OptionChange[];
+}
+
+/**
+ * The low latency outputs worth offering on this GPU, from the bundled
+ * OptiScaler's own list. An output for another vendor's GPU, and AntiLag's
+ * Vulkan twin (OptiScaler turns AntiLag 2 into it on Vulkan by itself), stay
+ * out unless they are what is set, so the selection can still be read.
+ */
+export function lowLatencyChoices(
+  values: ConfigValues,
+  outputs: { value: string; name: string }[] | null | undefined,
+  gpu: GpuInfo | null | undefined
+): LowLatencyChoices {
+  const raw = (values[LOW_LATENCY_SECTION]?.[LOW_LATENCY_KEY] ?? AUTO).trim();
+  const selected = isAuto(raw) || raw === "0" || raw === "1" ? AUTO : raw;
+  const vendor = gpu?.vendor?.toLowerCase();
+  const offered = (outputs ?? []).filter(({ value, name }) =>
+    value === selected ||
+    (name !== "AntiLagVk" && (!vendor || !LOW_LATENCY_VENDOR[name] || LOW_LATENCY_VENDOR[name] === vendor)));
+  const names = new Map((outputs ?? []).map(({ value, name }) => [value, LOW_LATENCY_LABELS[name] ?? name]));
+  const describe = (value: string) =>
+    value === AUTO ? "Auto" : names.get(value) ?? `${value} (not in this OptiScaler)`;
+  return {
+    options: [{ data: AUTO, label: "Auto" }, ...offered.map(({ value }) => ({ data: value, label: describe(value) }))],
+    selected,
+    describe,
+    changes: (value) => [change(LOW_LATENCY_SECTION, LOW_LATENCY_KEY, value)],
+  };
+}
+
 /**
  * Turning frame generation on has to pick an input and an output too, or
  * OptiScaler comes up with FG "enabled" but doing nothing.

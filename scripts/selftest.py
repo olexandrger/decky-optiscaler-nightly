@@ -786,6 +786,29 @@ def check_live_control():
                   {"section": "FSR", "key": "Fsr4Model", "value": "auto"}])["applied"] == ["Fsr4Model"])
         check("an FSR 4 model OptiScaler does not have is refused",
               not _accepts(live.LIVE_FIELDS["FSR.Fsr4Model"], "4"))
+        # The low latency output: a plain write, read at every low latency call.
+        consume()
+        mode = live._GENERATED["enums"]["LowLatencyMode"]["values"]
+        outputs = {item["name"]: item["value"] for item in live.LOW_LATENCY_OUTPUTS}
+        check("the low latency outputs are OptiScaler's own LowLatencyMode, as Config.cpp takes them",
+              outputs and set(outputs) == {name for name, number in mode.items() if mode["Auto"] < number < mode["_"]}
+              and outputs.get("LatencyFlex") == str(mode["LatencyFlex"]), outputs)
+        check("LatencyFleX 2 is offered exactly when the bundled OptiScaler has it",
+              ("LatencyFlex2" in outputs) == ("LatencyFlex2" in mode), outputs)
+        low = live.apply_changes(str(target), [
+            {"section": "fakenvapi", "key": "LowLatencyOutput", "value": outputs.get("LatencyFlex", "2")}])
+        low_body = (target / live.CMD_FILE).read_text().splitlines()
+        check("a low latency output is written, with no rebuild",
+              low_body[1:] == [f"set LowLatencyOutput u32 {mode['LatencyFlex']}"] and not low["deferred"], low_body)
+        consume()
+        check("'auto' for the low latency output unsets it, as Config.cpp reads Auto",
+              live.apply_changes(str(target), [
+                  {"section": "fakenvapi", "key": "LowLatencyOutput", "value": "auto"}])["applied"]
+              == ["LowLatencyOutput"])
+        consume()
+        check("a low latency output Config.cpp would not take is refused (None, Auto, the end marker)",
+              not any(_accepts(live.LIVE_FIELDS["fakenvapi.LowLatencyOutput"], str(mode[name]))
+                      for name in ("None", "Auto", "_")))
         check("every setting that needs the upscaler rebuilt waits without ReInitUpscalers",
               live.apply_changes(str(target), [
                   {"section": "FSR", "key": "Fsr4Model", "value": "auto"},

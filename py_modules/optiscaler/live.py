@@ -165,6 +165,36 @@ def _enum_code(enum):
     return encode
 
 
+def _enum_values(enum):
+    """{name: number} of one of OptiScaler's enums, from Config.h at the dll's commit."""
+    return _GENERATED.get("enums", {}).get(enum, {}).get("values", {})
+
+
+def _low_latency_range():
+    """The LowLatencyOutput numbers Config.cpp takes: above Auto, below the end marker."""
+    values = _enum_values("LowLatencyMode")
+    return values.get("Auto", 1), values.get("_", 0)
+
+
+# OptiScaler's low latency outputs ([fakenvapi] LowLatencyOutput), in its enum
+# order with its enum names, as Config.cpp reads them (above Auto, below "_").
+# The ini's comment lists only some (LatencyFlex2 arrived without it), so the
+# panel takes the list from the bundled dll's own Config.h.
+LOW_LATENCY_OUTPUTS = [
+    {"value": str(number), "name": name}
+    for name, number in sorted(_enum_values("LowLatencyMode").items(), key=lambda item: item[1])
+    if _low_latency_range()[0] < number < _low_latency_range()[1]
+]
+
+
+def _low_latency_output(value):
+    number = int(float(str(value).strip()))
+    low, end = _low_latency_range()
+    if not low < number < end:
+        raise ValueError(f"not a low latency output: {value!r}")
+    return str(number)
+
+
 def _ffx_upscaler_index(value):
     """An index into the FFX upscaler versions OptiScaler offers."""
     index = int(float(str(value).strip()))
@@ -250,6 +280,11 @@ LIVE_FIELDS = {
     # The FPS overlay: exactly what OptiScaler's FPS and FPS-cycle keys write.
     "Menu.ShowFps": LiveField("ShowFps", "bool", _bool),
     "Menu.FpsOverlayType": LiveField("FpsOverlayType", "u32", _fps_overlay_type, resettable=True),
+    # What the game's low latency is translated to (the menu's "Output" combo,
+    # a plain write). InputCommon::set_low_latency_tech reads it at every call
+    # and switches the output when it differs; with OptiScaler's XeFG running
+    # it waits for XeFG to restart, in the menu exactly as here.
+    "fakenvapi.LowLatencyOutput": LiveField("LowLatencyOutput", "u32", _low_latency_output, resettable=True),
 }
 
 

@@ -13,6 +13,7 @@ import {
   frameGenEnabled,
   isDeckFsr4Preset,
   isFsr4Version,
+  lowLatencyChoices,
   MULTIPLIER_KEY,
   MULTIPLIER_SECTION,
   multiplierChoices,
@@ -234,6 +235,13 @@ export function QuickControls({
   }
   const deckModel = Boolean(model && family?.id === "fsr4" && isDeckFsr4Preset(preset?.id));
 
+  // -- low latency -------------------------------------------------------
+  // Live: OptiScaler switches its output at the next low latency call.
+  const lowLatency = live?.low_latency_outputs?.length
+    ? lowLatencyChoices(values, live.low_latency_outputs, gpu)
+    : null;
+  const xefgSetUp = fgOn && rawFgOutput === "xefg";
+
   return (
     <>
       <PanelSection>
@@ -322,6 +330,34 @@ export function QuickControls({
           </PanelSectionRow>
         ) : null}
       </PanelSection>
+
+      {lowLatency ? (
+        <PanelSection>
+          <InfoRow
+            id="lowlatency"
+            title="Low latency"
+            info={
+              <>
+                What OptiScaler turns the game&apos;s low latency (Reflex, Anti-Lag 2, XeLL) into, and what its
+                own frame generation paces with. Auto picks LatencyFleX 2 on a Steam Deck where this OptiScaler
+                has it. An output this GPU cannot run works as Auto.
+                {" "}{liveReady ? "Applies at once" : "Applies at the next launch"}
+                {xefgSetUp ? "; with XeFG running, OptiScaler keeps the output XeFG started with until the next launch." : "."}
+              </>
+            }
+          />
+          <PanelSectionRow>
+            <ValueDropdown
+              label="Low latency output"
+              disabled={disabled}
+              options={lowLatency.options}
+              selected={lowLatency.selected}
+              describe={lowLatency.describe}
+              onPick={(value) => onApply(lowLatency.changes(value))}
+            />
+          </PanelSectionRow>
+        </PanelSection>
+      ) : null}
     </>
   );
 }

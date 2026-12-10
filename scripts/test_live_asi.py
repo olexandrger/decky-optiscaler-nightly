@@ -112,6 +112,7 @@ SENTINELS = {
     "XeSS.NetworkModel": "2",
     "DLSS.RenderPresetOverride": "true",
     "DLSS.RenderPresetForAll": "3",
+    "fakenvapi.LowLatencyOutput": "7",
 }
 # Shown from the running game, not set live: enums the ini spells as words,
 # read back through the token tables generated from OptiScaler's headers.
@@ -149,6 +150,7 @@ LIVE_VALUES = {
     "XeSS.NetworkModel": "4",
     "DLSS.RenderPresetOverride": "false",
     "DLSS.RenderPresetForAll": "11",
+    "fakenvapi.LowLatencyOutput": "2",
 }
 
 DEFAULT_RE = re.compile(

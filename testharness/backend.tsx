@@ -25,6 +25,7 @@ import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { spawn } from "node:child_process";
 import path from "node:path";
+import { readFileSync } from "node:fs";
 import { fixtures } from "@decky/api";
 import { Navigation } from "@decky/ui";
 import { QuickPanel } from "../src/components/QuickPanel";
@@ -509,6 +510,68 @@ cases.push(
     game_has: [["Menu.ShowFps", "false"]],
   },
 );
+
+// The low latency output: live, a plain write OptiScaler reads at every low
+// latency call. Offered from the bundled OptiScaler's own LowLatencyMode.
+const LOW_LATENCY: Record<string, number> = JSON.parse(readFileSync(
+  path.join(process.cwd(), "py_modules", "optiscaler", "live_fields.json"), "utf-8")).enums.LowLatencyMode.values;
+const LL = "Low latency output";
+const llCode = (name: string) => String(LOW_LATENCY[name]);
+cases.push(
+  {
+    name: "Deck, low latency at Auto → LatencyFlex: live, and only the Deck's outputs are offered",
+    ini: { ...DECK_LITE, ...XEFG_OFF },
+    act: (node) => pick(node, LL, llCode("LatencyFlex")),
+    shows: [[LL, llCode("LatencyFlex")]],
+    offers: [[LL, "auto", true], [LL, llCode("AntiLag2"), true], [LL, llCode("FpsLimiter"), true],
+      [LL, llCode("Reflex"), false], [LL, llCode("XeLL"), false], [LL, llCode("AntiLagVk"), false],
+      ...(LOW_LATENCY.LatencyFlex2 !== undefined ? [[LL, llCode("LatencyFlex2"), true] as [string, string, boolean]] : [])],
+    ini_has: [["fakenvapi.LowLatencyOutput", llCode("LatencyFlex")]],
+    game_has: [["fakenvapi.LowLatencyOutput", llCode("LatencyFlex")]],
+  },
+  {
+    name: "low latency changed in OptiScaler's menu, ini Auto: shown, and Auto goes back in live",
+    ini: { ...DECK_LITE, ...XEFG_OFF }, game: [["fakenvapi.LowLatencyOutput", llCode("FpsLimiter")]],
+    act: async (node) => {
+      check("shows the game's output first", selected(node, LL), llCode("FpsLimiter"));
+      await pick(node, LL, "auto");
+    },
+    shows: [[LL, "auto"]],
+    ini_has: [["fakenvapi.LowLatencyOutput", "auto"]],
+    game_has: [["fakenvapi.LowLatencyOutput", "auto"]],
+  },
+  {
+    name: "low latency changed in OptiScaler's menu, ini Anti-Lag 2: the panel sets Anti-Lag 2 again",
+    ini: { ...DECK_LITE, ...XEFG_OFF, fakenvapi: { LowLatencyOutput: llCode("AntiLag2") } },
+    game: [["fakenvapi.LowLatencyOutput", llCode("FpsLimiter")]],
+    act: (node) => pick(node, LL, llCode("AntiLag2")),
+    shows: [[LL, llCode("AntiLag2")]],
+    ini_has: [["fakenvapi.LowLatencyOutput", llCode("AntiLag2")]],
+    game_has: [["fakenvapi.LowLatencyOutput", llCode("AntiLag2")]],
+  },
+  {
+    name: "OptiScaler's menu saved Auto as its number: the panel reads it as Auto",
+    ini: { ...DECK_LITE, ...XEFG_OFF }, game: [["fakenvapi.LowLatencyOutput", llCode("Auto")]],
+    act: async () => {},
+    shows: [[LL, "auto"]],
+  },
+);
+if (LOW_LATENCY.LatencyFlex2 !== undefined) {
+  cases.push({
+    // InputCommon: an output that fails to start falls back to LatencyFlex, a
+    // volatile value OptiScaler never saves; the panel keeps showing the setting.
+    name: "LatencyFleX 2 fell back to LatencyFlex in the game: shows the setting, and Anti-Lag 2 goes in live",
+    ini: { ...DECK_LITE, ...XEFG_OFF, fakenvapi: { LowLatencyOutput: llCode("LatencyFlex2") } },
+    game: [["fakenvapi.LowLatencyOutput", llCode("LatencyFlex"), true]],
+    act: async (node) => {
+      check("shows the setting, not the fallback", selected(node, LL), llCode("LatencyFlex2"));
+      await pick(node, LL, llCode("AntiLag2"));
+    },
+    shows: [[LL, llCode("AntiLag2")]],
+    ini_has: [["fakenvapi.LowLatencyOutput", llCode("AntiLag2")]],
+    game_has: [["fakenvapi.LowLatencyOutput", llCode("AntiLag2")]],
+  });
+}
 
 (async () => {
   for (const c of process.env.CASE ? cases.filter((x) => x.name.includes(process.env.CASE!)) : cases) {
