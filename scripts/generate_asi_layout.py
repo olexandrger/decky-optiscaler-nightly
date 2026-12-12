@@ -36,7 +36,9 @@ SCALARS = {
     "std::wstring": "msvc_wstring",
 }
 
-# Enum members: mirrored as their underlying type.
+# Enum members: mirrored as their underlying type. An enum not listed here is
+# mirrored from its own declaration (declared_underlying): OptiScaler adds one
+# with almost every new setting (ReprojectionBlend, nightly-20261211).
 ENUM_UNDERLYING = {
     "Upscaler": "int32_t",
     "SharpenShader": "int32_t",
@@ -143,8 +145,38 @@ OPTIONAL_RE = re.compile(
 )
 
 
-def parse_members(header_text):
-    """Ordered non-static data members of class Config."""
+# The fixed underlying types an enum declaration may name, as mirrored.
+UNDERLYING_TYPES = {"uint8_t": "uint8_t", "int32_t": "int32_t", "int": "int32_t",
+                    "uint32_t": "uint32_t", "UINT": "uint32_t"}
+ENUM_DECL_RE = re.compile(r"\benum\s+(?P<scoped>(?:class|struct)\s+)?(?P<name>\w+)\s*"
+                          r"(?::\s*(?P<type>[\w:]+))?\s*\{")
+
+
+def declared_underlying(*texts):
+    """{enum: mirror type} for every enum whose size its declaration fixes.
+
+    `enum class X : uint32_t` and `enum X : uint8_t` name their type; a scoped
+    `enum class X` without one is int by the language. An unscoped enum with
+    no type, or a type not in UNDERLYING_TYPES, is left out (unknown size).
+    """
+    found = {}
+    for match in ENUM_DECL_RE.finditer("\n".join(strip_comments(t) for t in texts)):
+        declared = (match.group("type") or "").removeprefix("std::")
+        if declared:
+            mirror = UNDERLYING_TYPES.get(declared)
+        else:
+            mirror = "int32_t" if match.group("scoped") else None
+        if mirror:
+            found.setdefault(match.group("name"), mirror)
+    return found
+
+
+def parse_members(header_text, enum_texts=()):
+    """Ordered non-static data members of class Config.
+
+    enum_texts: the other headers declaring enums Config uses (OptiTypes.h).
+    """
+    declared = declared_underlying(header_text, *enum_texts)
     body = strip_comments(class_body(header_text, "Config"))
     members, skipped = [], []
     for decl in split_declarations(body):
@@ -172,8 +204,11 @@ def parse_members(header_text):
             inner = match.group("inner").strip()
             if inner in SCALARS:
                 mirror, kind = SCALARS[inner], inner
-            elif inner in ENUM_UNDERLYING:
-                mirror, kind = ENUM_UNDERLYING[inner], "enum:" + inner
+            elif inner in ENUM_UNDERLYING or inner in declared:
+                listed, own = ENUM_UNDERLYING.get(inner), declared.get(inner)
+                if listed and own and listed != own:
+                    raise SystemExit(f"enum {inner}: listed as {listed}, declared as {own}")
+                mirror, kind = listed or own, "enum:" + inner
             else:
                 raise SystemExit(f"unknown CustomOptional inner type {inner!r} in: {decl}")
             members.append(
@@ -505,7 +540,9 @@ def main():
     header = (REF / "Config.h").read_text(encoding="utf-8", errors="replace")
     source = (REF / "Config.cpp").read_text(encoding="utf-8", errors="replace")
 
-    members, skipped = parse_members(header)
+    members, skipped = parse_members(header, [
+        (REF / name).read_text(encoding="utf-8", errors="replace")
+        for name in ("OptiTypes.h", "State.h") if (REF / name).is_file()])
     ini_map = parse_ini_map(source)
 
     by_name = {m["name"]: m for m in members}

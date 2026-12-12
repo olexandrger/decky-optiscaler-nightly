@@ -250,5 +250,52 @@ class HeaderSyncTests(unittest.TestCase):
         self.assertEqual(enum["codes"], {"0": "xess", "1": "ffx"})
 
 
+class ConfigEnumMemberTests(unittest.TestCase):
+    """A Config member of an enum the generator has never seen is mirrored at
+    its declared size (nightly-20261211 added CustomOptional<ReprojectionBlend>)."""
+
+    HEADER = """
+    enum class NewBlend : uint32_t { None, Dithering };
+    enum class NewSmall : uint8_t { A, B };
+    enum class NewPlain { X, Y };
+    enum Unsized { P, Q };
+    class Config
+    {
+        CustomOptional<bool> Before { false };
+        CustomOptional<NewBlend> Blend { NewBlend::Dithering };
+        CustomOptional<NewSmall> Small { NewSmall::A };
+        CustomOptional<NewPlain> Plain { NewPlain::X };
+    };
+    """
+
+    def test_a_new_enum_member_is_mirrored_at_its_declared_size(self):
+        import generate_asi_layout
+        members, _ = generate_asi_layout.parse_members(self.HEADER)
+        mirror = {m["name"]: (m["kind"], m["mirror"]) for m in members}
+        self.assertEqual(mirror["Blend"], ("enum:NewBlend", "uint32_t"))
+        self.assertEqual(mirror["Small"], ("enum:NewSmall", "uint8_t"))
+        self.assertEqual(mirror["Plain"], ("enum:NewPlain", "int32_t"))
+
+    def test_an_enum_declared_in_another_header_is_found(self):
+        import generate_asi_layout
+        header = "class Config\n{\n    CustomOptional<Elsewhere> E { Elsewhere::A };\n};\n"
+        members, _ = generate_asi_layout.parse_members(header, ["enum class Elsewhere : uint8_t { A };"])
+        self.assertEqual(members[0]["mirror"], "uint8_t")
+
+    def test_an_enum_of_unknown_size_is_still_refused(self):
+        import generate_asi_layout
+        header = self.HEADER.replace("CustomOptional<bool> Before { false };",
+                                     "CustomOptional<Unsized> U { Unsized::P };")
+        with self.assertRaises(SystemExit):
+            generate_asi_layout.parse_members(header)
+
+    def test_a_listed_size_that_disagrees_with_the_declaration_is_refused(self):
+        import generate_asi_layout
+        header = ("enum class FSR4Model : uint32_t { A };\n"
+                  "class Config\n{\n    CustomOptional<FSR4Model> M { FSR4Model::A };\n};\n")
+        with self.assertRaises(SystemExit):
+            generate_asi_layout.parse_members(header)
+
+
 if __name__ == "__main__":
     unittest.main()
