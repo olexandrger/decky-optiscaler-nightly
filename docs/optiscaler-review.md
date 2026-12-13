@@ -19,8 +19,6 @@ reviewed: 30145a5d nightly-20261212
 Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recommendation>.`
 Once reported, " Reported <date>, awaiting a decision." is appended.
 
-- [ ] vsync-through-vulkan (30145a5d): [V-Sync] VsyncThroughVulkan (default on) applies VulkanPresentMode to Proton D3D swapchains, re-read per present (Vulkan_Hooks.cpp) -- not live: menu sets State flags; recommend leaving it in All settings. Reported 2026-12-13, awaiting a decision.
-
 ## Rules
 
 - NVIDIA-only paths (DLSSG output, DLSSG via Nvngx, Streamline, Reflex and fakenvapi tuning): the Deck has none. Not queued.
@@ -29,3 +27,4 @@ Once reported, " Reported <date>, awaiting a decision." is appended.
 - A new ini key shows in All settings by itself (the schema is regenerated at every release). Queue it only when OptiScaler re-reads it while running (a live candidate: read its consumer and the menu's write) or it matters on a Deck (FSR 4, FSR FG, XeFG, the sharpener, the upscalers a Deck runs).
 - Changes to the archive's layout, to where OptiScaler looks for its files (dllmain.cpp, layout.py) or to its plugin API are always queued.
 - What upstream's plugin does is docs/upstream-review.md's, not this file's.
+- V-Sync and present mode (OverrideVsync, ForceVsync, VulkanPresentMode, VsyncThroughVulkan): stay in All settings, not live (the menu sets State flags). Decided 2026-12-13.
