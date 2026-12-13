@@ -12,12 +12,14 @@ deleted in the commit that resolves it, and that commit's message is its record
 (`git log --grep "OptiScaler review"`). The v10 changelog as last reviewed is
 in `optiscaler-changelog.md`, replaced at each review.
 
-reviewed: a5add74b nightly-20261211
+reviewed: 30145a5d nightly-20261212
 
 ## Open
 
 Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recommendation>.`
 Once reported, " Reported <date>, awaiting a decision." is appended.
+
+- [ ] vsync-through-vulkan (30145a5d): [V-Sync] VsyncThroughVulkan (default on) applies VulkanPresentMode to Proton D3D swapchains, re-read per present (Vulkan_Hooks.cpp) -- not live: menu sets State flags; recommend leaving it in All settings. Reported 2026-12-13, awaiting a decision.
 
 ## Rules
 
