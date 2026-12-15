@@ -12,12 +12,14 @@ deleted in the commit that resolves it, and that commit's message is its record
 (`git log --grep "OptiScaler review"`). The v10 changelog as last reviewed is
 in `optiscaler-changelog.md`, replaced at each review.
 
-reviewed: d5d0bb91 nightly-20261213
+reviewed: 4b87faaa nightly-20261215
 
 ## Open
 
 Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recommendation>.`
 Once reported, " Reported <date>, awaiting a decision." is appended.
+
+- [ ] optisharpen-three-models (4b87faaa): OptiSharpen now has 3 models (menu_common.cpp: Natural, B50-E1, Crisp; fp16 ones gone, Crisp 1->2) -- live.py still accepts 0-3 (_index(4)); recommend taking the count from the bundled ini so 3 is refused. Reported 2026-12-15, awaiting a decision.
 
 ## Rules
 
