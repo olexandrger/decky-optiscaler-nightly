@@ -536,6 +536,7 @@ export const LOW_LATENCY_KEY = "LowLatencyOutput";
 /** OptiScaler's own names for its outputs (menu_common.cpp lowLatencyOutput). */
 const LOW_LATENCY_LABELS: Record<string, string> = {
   LatencyFlex: "LatencyFlex",
+  LatencyFlex1: "LatencyFleX 1",
   LatencyFlex2: "LatencyFleX 2",
   AntiLag2: "FSR Anti-Lag 2.0",
   AntiLagVk: "AntiLag Vk",

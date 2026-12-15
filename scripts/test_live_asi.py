@@ -152,6 +152,12 @@ LIVE_VALUES = {
     "DLSS.RenderPresetForAll": "11",
     "fakenvapi.LowLatencyOutput": "2",
 }
+# A live setting the bundled OptiScaler no longer has (live.UNAVAILABLE) has
+# no member to read back or write: neither its sentinel nor its live value
+# applies. Only those are left out; every other live field still needs both.
+for _key in live.UNAVAILABLE:
+    SENTINELS.pop(_key, None)
+    LIVE_VALUES.pop(_key, None)
 
 DEFAULT_RE = re.compile(
     r"CustomOptional<(bool|int|int32_t|uint32_t|uint8_t|float)(?:,\s*\w+)?>\s+(\w+)\s*"

@@ -287,6 +287,15 @@ LIVE_FIELDS = {
     "fakenvapi.LowLatencyOutput": LiveField("LowLatencyOutput", "u32", _low_latency_output, resettable=True),
 }
 
+# A setting the bundled OptiScaler no longer reads at all (its ini key is gone
+# from Config.cpp, as [OptiFG] MakeDepthCopy went in nightly-20261215) cannot be
+# live: there is no member to write. It is dropped here, by its ini key only, so
+# a member that was renamed or moved under a key OptiScaler still reads stays
+# and fails selftest's mapping check instead of quietly losing its live edit.
+UNAVAILABLE = sorted(key for key in LIVE_FIELDS if key not in _GENERATED.get("fields", {}))
+for _key in UNAVAILABLE:
+    del LIVE_FIELDS[_key]
+
 
 def is_live_key(section, key):
     return f"{section}.{key}" in LIVE_FIELDS

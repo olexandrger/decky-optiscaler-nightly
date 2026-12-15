@@ -646,6 +646,10 @@ def check_live_control():
         if mirror.is_file() else {}
     missing = sorted(f.member for f in live.LIVE_FIELDS.values() if f.member not in kinds)
     check("every live field exists in the generated mirror", not missing, missing)
+    bundled_keys = json.loads((ROOT / "py_modules" / "optiscaler" / "live_fields.json").read_text())["fields"]
+    gone = [key for key in live.UNAVAILABLE if key in bundled_keys or key in live.LIVE_FIELDS]
+    check("a live setting is dropped only when the bundled OptiScaler no longer reads its ini key",
+          not gone, (live.UNAVAILABLE, gone))
     wire = {"BOOL": "bool", "I32": "i32", "U32": "u32", "U8": "u8", "FLOAT": "f32"}
     mistyped = sorted(f.member for f in live.LIVE_FIELDS.values()
                       if f.member in kinds and wire.get(kinds[f.member]) != f.wire_type)
@@ -790,16 +794,18 @@ def check_live_control():
         consume()
         mode = live._GENERATED["enums"]["LowLatencyMode"]["values"]
         outputs = {item["name"]: item["value"] for item in live.LOW_LATENCY_OUTPUTS}
+        # The original LatencyFleX, renamed LatencyFlex1 in nightly-20261215.
+        lfx = "LatencyFlex1" if "LatencyFlex1" in mode else "LatencyFlex"
         check("the low latency outputs are OptiScaler's own LowLatencyMode, as Config.cpp takes them",
               outputs and set(outputs) == {name for name, number in mode.items() if mode["Auto"] < number < mode["_"]}
-              and outputs.get("LatencyFlex") == str(mode["LatencyFlex"]), outputs)
+              and lfx in mode and outputs.get(lfx) == str(mode[lfx]), outputs)
         check("LatencyFleX 2 is offered exactly when the bundled OptiScaler has it",
               ("LatencyFlex2" in outputs) == ("LatencyFlex2" in mode), outputs)
         low = live.apply_changes(str(target), [
-            {"section": "fakenvapi", "key": "LowLatencyOutput", "value": outputs.get("LatencyFlex", "2")}])
+            {"section": "fakenvapi", "key": "LowLatencyOutput", "value": outputs.get(lfx, "2")}])
         low_body = (target / live.CMD_FILE).read_text().splitlines()
         check("a low latency output is written, with no rebuild",
-              low_body[1:] == [f"set LowLatencyOutput u32 {mode['LatencyFlex']}"] and not low["deferred"], low_body)
+              low_body[1:] == [f"set LowLatencyOutput u32 {mode.get(lfx)}"] and not low["deferred"], low_body)
         consume()
         check("'auto' for the low latency output unsets it, as Config.cpp reads Auto",
               live.apply_changes(str(target), [

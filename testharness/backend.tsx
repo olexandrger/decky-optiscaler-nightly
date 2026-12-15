@@ -517,17 +517,19 @@ const LOW_LATENCY: Record<string, number> = JSON.parse(readFileSync(
   path.join(process.cwd(), "py_modules", "optiscaler", "live_fields.json"), "utf-8")).enums.LowLatencyMode.values;
 const LL = "Low latency output";
 const llCode = (name: string) => String(LOW_LATENCY[name]);
+// The original LatencyFleX, renamed LatencyFlex1 in nightly-20261215.
+const LFX = LOW_LATENCY.LatencyFlex1 !== undefined ? "LatencyFlex1" : "LatencyFlex";
 cases.push(
   {
     name: "Deck, low latency at Auto → LatencyFlex: live, and only the Deck's outputs are offered",
     ini: { ...DECK_LITE, ...XEFG_OFF },
-    act: (node) => pick(node, LL, llCode("LatencyFlex")),
-    shows: [[LL, llCode("LatencyFlex")]],
+    act: (node) => pick(node, LL, llCode(LFX)),
+    shows: [[LL, llCode(LFX)]],
     offers: [[LL, "auto", true], [LL, llCode("AntiLag2"), true], [LL, llCode("FpsLimiter"), true],
       [LL, llCode("Reflex"), false], [LL, llCode("XeLL"), false], [LL, llCode("AntiLagVk"), false],
       ...(LOW_LATENCY.LatencyFlex2 !== undefined ? [[LL, llCode("LatencyFlex2"), true] as [string, string, boolean]] : [])],
-    ini_has: [["fakenvapi.LowLatencyOutput", llCode("LatencyFlex")]],
-    game_has: [["fakenvapi.LowLatencyOutput", llCode("LatencyFlex")]],
+    ini_has: [["fakenvapi.LowLatencyOutput", llCode(LFX)]],
+    game_has: [["fakenvapi.LowLatencyOutput", llCode(LFX)]],
   },
   {
     name: "low latency changed in OptiScaler's menu, ini Auto: shown, and Auto goes back in live",
@@ -562,7 +564,7 @@ if (LOW_LATENCY.LatencyFlex2 !== undefined) {
     // volatile value OptiScaler never saves; the panel keeps showing the setting.
     name: "LatencyFleX 2 fell back to LatencyFlex in the game: shows the setting, and Anti-Lag 2 goes in live",
     ini: { ...DECK_LITE, ...XEFG_OFF, fakenvapi: { LowLatencyOutput: llCode("LatencyFlex2") } },
-    game: [["fakenvapi.LowLatencyOutput", llCode("LatencyFlex"), true]],
+    game: [["fakenvapi.LowLatencyOutput", llCode(LFX), true]],
     act: async (node) => {
       check("shows the setting, not the fallback", selected(node, LL), llCode("LatencyFlex2"));
       await pick(node, LL, llCode("AntiLag2"));
