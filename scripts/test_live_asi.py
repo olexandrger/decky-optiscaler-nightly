@@ -136,7 +136,7 @@ LIVE_VALUES = {
     "Sharpness.Sharpness": "0.8125",
     "CAS.Enabled": "false",
     "Sharpness.Shader": "opti",
-    "CAS.OptiSharpenModel": "3",
+    "CAS.OptiSharpenModel": "1",  # a model every nightly has (3 is gone since 20261215)
     "Menu.ShowFps": "false",
     "Menu.FpsOverlayType": "6",
     # "auto" for a resettable field: the ASI unsets it, as the overlay's "Auto".

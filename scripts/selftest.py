@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "py_modules"))
 from optiscaler.service import OptiScalerService  # noqa: E402
 from optiscaler import installer  # noqa: E402
 from optiscaler.inifile import IniFile  # noqa: E402
+from optiscaler import schema_generated  # noqa: E402
 from optiscaler.constants import COMPAT_CACHE_TTL, INI_NAME  # noqa: E402
 
 PASSED = []
@@ -788,6 +789,11 @@ def check_live_control():
         check("'auto' for a resettable setting unsets it, as the overlay's Auto does",
               live.apply_changes(str(target), [
                   {"section": "FSR", "key": "Fsr4Model", "value": "auto"}])["applied"] == ["Fsr4Model"])
+        sharpen_max = next(int(o["max"]) for o in schema_generated.OPTIONS
+                           if o["section"] == "CAS" and o["key"] == "OptiSharpenModel")
+        check("the OptiSharpen models offered live are exactly the bundled OptiScaler's",
+              _accepts(live.LIVE_FIELDS["CAS.OptiSharpenModel"], str(sharpen_max))
+              and not _accepts(live.LIVE_FIELDS["CAS.OptiSharpenModel"], str(sharpen_max + 1)), sharpen_max)
         check("an FSR 4 model OptiScaler does not have is refused",
               not _accepts(live.LIVE_FIELDS["FSR.Fsr4Model"], "4"))
         # The low latency output: a plain write, read at every low latency call.

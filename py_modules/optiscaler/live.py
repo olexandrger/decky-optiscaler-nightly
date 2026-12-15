@@ -34,6 +34,7 @@ from pathlib import Path
 from . import layout
 from .constants import BACKUP_DIR, OPTI_SUBDIR
 from .inifile import IniFile
+from .schema_generated import OPTIONS as _SCHEMA
 
 ASI_NAME = "decky_optiscaler_live.asi"
 # The folder OptiScaler loads ASIs from, in its own folder (layout.plugin_dir):
@@ -119,6 +120,14 @@ def _index(limit, what):
             raise ValueError(f"not {what}: {value!r}")
         return str(index)
     return encode
+
+
+def _ini_max(section, key, fallback):
+    """The highest value the bundled OptiScaler.ini allows for an int setting."""
+    for option in _SCHEMA:
+        if option["section"] == section and option["key"] == key and option.get("max") is not None:
+            return int(option["max"])
+    return fallback
 
 
 def _fsr4_model(value):
@@ -275,7 +284,10 @@ LIVE_FIELDS = {
     # every dispatch, creating a neural shader the first time it runs.
     "CAS.Enabled": LiveField("RcasEnabled", "bool", _bool),
     "Sharpness.Shader": LiveField("SharpnessShader", "i32", _enum_code("SharpenShader")),
-    "CAS.OptiSharpenModel": LiveField("OptiSharpenModel", "i32", _index(4, "an OptiSharpen model"),
+    # How many models there are is the bundled nightly's (4 until 20261215,
+    # then 3: Natural, B50-E1, Crisp), so a model it does not have is refused.
+    "CAS.OptiSharpenModel": LiveField("OptiSharpenModel", "i32",
+                                      _index(_ini_max("CAS", "OptiSharpenModel", 3) + 1, "an OptiSharpen model"),
                                       resettable=True),
     # The FPS overlay: exactly what OptiScaler's FPS and FPS-cycle keys write.
     "Menu.ShowFps": LiveField("ShowFps", "bool", _bool),
