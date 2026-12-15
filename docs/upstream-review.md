@@ -10,7 +10,7 @@ reviewed: 727d558722f9a945967b78f989488eec340e9d24
 
 Every upstream commit up to and including `reviewed` has been read. A review
 sorts each finding the day it is read: ported that day (one `Port:` commit
-each), not applicable, or a decision for the owner. So this file holds only
+each), not applicable, or (rarely) escalated to the owner. So this file holds only
 what is still open, and the rules that keep things from being looked at twice:
 one line each, at most 30 open items and 12 rules (`upstream_review.py check`,
 run by selftest). Nothing done is kept here: a port deletes its item in its
@@ -22,8 +22,8 @@ The ports and reviews before this format are in the history
 ## Open
 
 Oldest first. Each line: `- [ ] <id> (<upstream commit>): <what upstream found or did>`.
-A decision for the owner says "A feature: needs a decision." (or why it needs
-one) and, once reported, "Reported <date>, awaiting a decision."; a port that
+An escalation (AGENTS.md "What the task decides itself") says why it needs the
+owner and, once reported, "Reported <date>, awaiting a decision."; a port that
 failed says so with its date. Every other item is one the review could not
 finish that day (the daily cap), and goes first the next day.
 

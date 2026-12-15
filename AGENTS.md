@@ -200,11 +200,11 @@ the merge base by hand, then set the marker again.
 
 A day's upstream commits are dealt with that day, not one item a day (one
 audit commit held 15 findings): every finding is sorted when it is read, as
-ported now, not applicable, or a decision for the owner, and everything to
-port is ported that same day. Small steps stay where they matter: one finding,
+ported now, not applicable, or (rarely, see "What the task decides itself")
+escalated to the owner, and everything to port is ported that same day. Small steps stay where they matter: one finding,
 one `Port:` commit, its own test that fails without the fix, so a bad port is
-reverted alone. Only decisions, and what a day's cap (about 10 ports) leaves
-for the next day, stay in the queue.
+reverted alone. Only escalations, and what a day's cap (about 10 changes)
+leaves for the next day, stay in the queue.
 
 ## Following OptiScaler (what a nightly adds)
 
@@ -230,16 +230,18 @@ OptiScaler since the last review, and the daily task reviews it.
   open items and 12 rules, under 7 KB (`optiscaler_review.py check`, in
   selftest). A resolved item is deleted in the commit that resolves it, whose
   message is its record (`git log --grep "OptiScaler review"`); a full queue is
-  triaged with the owner, never grown. A rule says what is never queued, so
+  worked down by the task (most important first), never grown. A rule says what is never queued, so
   the same kind of thing is not looked at twice; fold rules rather than add.
   `docs/optiscaler-changelog.md` is the changelog as last reviewed, replaced by
   `mark`, so it never grows beyond OptiScaler's own text.
 - The task queues what needs this plugin to change (a live candidate, checked
   against OptiScaler's consumer code and its menu as "Live editing" says, a
   layout or path change, a runtime limit the panel should know, a setting that
-  matters on a Deck) with a verdict and a recommendation, reports the day's new
-  items in one message, and implements none of them: each needs the owner's
-  decision. What breaks a check is not an item; it is the release step's
+  matters on a Deck) and then decides and implements it itself the same day,
+  within the day's cap, as one `OptiScaler follow: <id>` commit each (a test
+  that fails without it, the checks it touches), deleting its line in that
+  commit. Only what "What the task decides itself" escalates waits for the
+  owner. What breaks a check is not an item; it is the release step's
   autofix. Then `optiscaler_review.py mark --from-log <saved log>` moves the
   marker and stores the changelog, as one commit `OptiScaler review: <old>..<new>`
   whose body lists everything the delta held that was not queued, and why.
@@ -385,15 +387,16 @@ Vilnius, after OptiScaler-nightly's 04:00 UTC build) is what releases:
 4. Only once the release is settled (released, nothing new, or the fix and its
    pinned run done; not after a failure it reported), the OptiScaler step
    ("Following OptiScaler"): it reads the delta in that release run's log,
-   queues what needs a decision, reports the day's new items once, and marks
-   the review in one commit `OptiScaler review: <old>..<new>`. Then the upstream step
+   queues what the plugin should follow, and marks the review in one commit
+   `OptiScaler review: <old>..<new>`. Then the upstream step
    ("Taking from upstream"): `upstream_review.py new`; each new upstream
    commit is read and every finding in it sorted: to port, not applicable
    (listed in the review commit's message with the reason, never in the file),
-   or a decision (queued, reported). `mark` moves the marker, as one commit
+   or escalated (queued, reported). `mark` moves the marker, as one commit
    `Upstream review: <old>..<new>`.
-5. Then **the day's ports**: what the queue holds left over from the day before
-   first, then what today's review sorted to port, about 10 at most. Each is
+5. Then **the day's changes**: the OptiScaler items (`OptiScaler follow:`) and
+   upstream ports (`Port:`), what the queues hold left over from the day before
+   first, then today's, about 10 in all. Each is
    checked against the fork's code first (one that does not apply is deleted
    from the queue with the reason in the commit), fixed the fork's way with a
    test that fails without it, run against the checks it touches, and
@@ -401,23 +404,46 @@ Vilnius, after OptiScaler-nightly's 04:00 UTC build) is what releases:
    the day's ports are in, every check runs once; a port that breaks one is
    dropped (its item reopened with why) and the rest are pushed together, so
    `build.yml` runs once. If that run fails, the task reverts all of the day's
-   ports, reopens their items and reports. An item that needs a decision (a
-   feature, a UI change, or anything near "Live editing" or "Exclusive with
-   upstream's plugin") is not ported: all the day's are reported in one
-   message, with a recommendation each. The ports are released by the next
-   day's run (`main` has commits since the last release).
+   ports, reopens their items and reports. Features, UI changes and live-field
+   changes are decided by the task (see below); only escalations are left
+   unported and reported. The changes are released by the next day's run
+   (`main` has commits since the last release).
 
 A failure of `test_live_asi.py` is maintained like any other (usually
 `generate_asi_layout.py` meeting a new kind of Config member or a new way
 `Config.cpp` reads a key, which the generator then has to learn), under the
 "Live editing" rules: never by reaching into `State`, never by weakening the
-layout checks. A failure of the check against OptiScaler's own menu is not
-fixed automatically: whether that setting stays live is a decision, so the
-task reports it. It never force-pushes or touches tags and releases itself, makes at most
+layout checks. A failure of the check against OptiScaler's own menu is fixed
+the conservative way: the setting leaves `LIVE_FIELDS` and waits for a restart
+(or, where OptiScaler has a shortcut key for it, the panel presses that key as
+frame generation on does); never by adding to `benign` or touching `State`. It never force-pushes or touches tags and releases itself, makes at most
 one autofix and about 10 ports a day, and stops with a report instead of pushing when an autofix
-did not help or the fix needs a decision. A transient failure (GitHub 5xx, DNS,
+did not help or the fix needs escalating. A transient failure (GitHub 5xx, DNS,
 apt mirrors) gets one retry of the same run; it only reports when that keeps
 happening. It messages only when a human is needed.
+
+### What the task decides itself
+
+The task decides and implements, without asking: live candidates that pass
+the menu check, taking a setting out of live editing, runtime limits and
+option lists the panel should follow, Deck-relevant settings in the panel,
+small UI changes and features, and upstream ports and ideas that fit these
+rules. Each with its reasoning in the commit message (the record), one change
+per commit, a test that fails without it.
+
+It escalates (queues with " <why>. Reported <date>, awaiting a decision." and
+messages the owner) only what is really breaking or conceptual:
+
+- where files go in a game folder or what an install writes there (OptiScaler
+  changing its layout or where it looks for files, `layout.py`, migrations of
+  existing installs);
+- OptiScaler's plugin API breaking or the ASI no longer able to attach, so
+  live editing as designed stops working;
+- anything that would change or bend a rule of this file (State access,
+  "Exclusive with upstream's plugin", porting instead of rebasing, what is
+  never taken) or the release and update mechanism (names, asset, URL, store);
+- removing a whole feature or panel section, or a new subsystem (a new page,
+  a new kind of in-game control), rather than a change within one.
 
 ## Releases
 

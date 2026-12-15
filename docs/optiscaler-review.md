@@ -17,9 +17,10 @@ reviewed: 4b87faaa nightly-20261215
 ## Open
 
 Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recommendation>.`
-Once reported, " Reported <date>, awaiting a decision." is appended.
+The task implements these itself; only an escalation (AGENTS.md "What the task
+decides itself") gets " Reported <date>, awaiting a decision." appended.
 
-- [ ] optisharpen-three-models (4b87faaa): OptiSharpen now has 3 models (menu_common.cpp: Natural, B50-E1, Crisp; fp16 ones gone, Crisp 1->2) -- live.py still accepts 0-3 (_index(4)); recommend taking the count from the bundled ini so 3 is refused. Reported 2026-12-15, awaiting a decision.
+- [ ] optisharpen-three-models (4b87faaa): OptiSharpen now has 3 models (menu_common.cpp: Natural, B50-E1, Crisp; fp16 ones gone, Crisp 1->2) -- live.py still accepts 0-3 (_index(4)); take the count from the bundled ini so 3 is refused.
 
 ## Rules
 
