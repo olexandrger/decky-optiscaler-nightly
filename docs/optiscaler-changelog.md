@@ -1,4 +1,4 @@
-<!-- OptiScaler's v10 changelog (the 'nightly' release of optiscaler/OptiScaler) as last reviewed; scripts/optiscaler_review.py replaces it. sha256 6b230cfcf968 -->
+<!-- OptiScaler's v10 changelog (the 'nightly' release of optiscaler/OptiScaler) as last reviewed; scripts/optiscaler_review.py replaces it. sha256 f9adfa668357 -->
 
 # Downloads for Nightly build can now be found [HERE](https://github.com/optiscaler/OptiScaler-nightly/releases)
 
@@ -7,7 +7,7 @@
 ---
 
 # WIP Opti v10 changelog - will be updated through time
-* Last updated 5 Dec 2026
+* Last updated 20 Dec 2026
 
 ## MAJOR features with v10
 
@@ -40,6 +40,7 @@
 - Added a FG Ratio slider and sectioned it for easier clicking (@FakeMichau, @TheRazerMD)
 - Per shader GPU time breakdowns
 - Show DLSSD as the input for ray reconstruction (@cdozdil)
+- Show None for Input when no upscaler is active (@TheRazerMD)
 
 ### FPS Overlay modular customisation (@LorenzoKy, @FakeMichau)
 - Appearance and layout customization now available under Menu - FPS Overlay
@@ -71,7 +72,17 @@
 - Constant FPS for Flip Meter FG output
   - _Currently works at its best with Enabler, but requires the latest build._
   - It's basically **_fractional ratio FG_**. To get the correct pacing, most of the frames you will see are the fake ones. _In short, you are trading visuals for constant fps._
-- Flip meter support on Vulkan - seems to work with above 2x.
+- Added Flip Meter support on Vulkan - seems to work with above 2x.
+  - _Use Frame Index pacing for 2x flip meter on Vulkan - improves pacing_
+- Present the first Flip Meter frame after a preserved swapchain reuse on the game's thread (@cdozdil, @onehoon)
+  - _Fixes crashing with REF_
+- Flip Meter improvements (Fixed OptiFG rendering in split screen views, improved flag retention) (@TheRazerMD)
+
+### Added FG Overlap: start the game's next frame while frames are generated (@FakeMichau)
+- Only applies to any NvngxFG that isn't real DLSSG
+- Works best when used with NvngxFG that reports reports OptiScaler.DLSSG.SupportsCaptureList (it copies the game's inputs itself, so OptiScaler doesn't have to).
+- Doesn't work with reprojection
+- Pacing can be worse unless using Flip Meter
 
 ---
 
@@ -93,6 +104,7 @@
   - Normal flow on a 4090 - Game -> Streamline -> Nvngx -> DLSSG
   - DLSSG Via SL - _Opti pretends to be Streamline, closer to the game, so there's more control_
   - DLSSG Via Nvngx - _Opti pretends to be Nvngx, simpler, acts more like native DLSSG, but is also more restrictive_
+- Live switching between Nvngx FG
 
 ### **Added support for Artur’s FSR 3 MFG mod** (@FakeMichau)
 - Dispatch flags used for modifying mod options
@@ -101,25 +113,28 @@
   - _Older games may have too old Streamline for MFG, in that case follow the DLSSG output steps above as well_
 - Added support for Enabler on Vulkan + new RDNA2/3 DLSSG VK glitch workaround
 
-### Added **Nvngx FG Combo - FFX + Enabler combo** mode (@FakeMichau)
-- **Mainly for use with FSR4-FG** as otherwise it doesn't make sense
-- _Only supported on DX12, no support for Vulkan_
-- FFX for the middle fake frame, Enabler for the rest
-  - 2x – FFX, 3x – Enabler, 4x - FFX + Enabler, 5x – Enabler, 6x - FFX + Enabler
-  - Due to pacing, only odd number of fake frames are able to use FFX
-
 ### Reprojection WIP (@FakeMichau)
 - Reprojects the game image using new mouse data, kinda like Reflex 2, perceived latency improvement
 - Supports DX12 and Vulkan, requires DLSSG via Streamline FG input
-- Only works with first person perspective games, only mouse, no controller
+- Works with 1st person perspective and 3rd person (WIP), mouse and controller support
   - _If possible, disable any mouse/camera smoothing in the game_
+- Nvngx FG support and slightly better infill
 
-### Added XeFG input and enable Low Latency input/output (@dashdogy, @FakeMichau)
+### Added XeFG input and enabled Low Latency input/output (@dashdogy, @FakeMichau)
 - XeFG input lets a game's own XeSS FG feed any FG output.
 - The FG output now sets the latency output (XeFG: XeLL, DLSSG: Reflex, FSR-FG: AntiLag 2 on AMD, Reflex on NVIDIA, XeLL on Intel)
 - Allow Reflex and AntiLag 2 as the low latency output with XeFG
 - Added Dynamic MFG for the XeFG output
 - Added Use target as cap and nearest rounding without a cap to Dynamic MFG
+- Enabled the antiLag feature on Vulkan (@TheRazerMD)
+  - _Also disabled AntiLag VK while FG is active to avoid stuttering as AL VK doesn't support FG yet_
+- Improvements to FPS Limiter LL output, as well as LFX (@TheRazerMD)
+  - _Fixes FPS Limiter output game freeze, also solves the FPS halving with FPS Limiter and LFX_
+
+### Added LatencyFlex 2 as an LL output (@FakeMichau)
+- Supports DX12, DX11 and Vulkan
+- Best option for **Vulkan games on AMD/Intel** (especially with FG) until they bring Vulkan support for AL2/XeLL
+  - _Anti-Lag Vulkan doesn't support FG, XeLL doesn't support Vulkan at all_
 
 ---
 
@@ -141,16 +156,11 @@
 #### More intricate FSR4 INT8 forcing system (@FakeMichau)
 - Expected to be more futureproof compared to the 0.9 one
 - If you want to use FSR4 INT8 on unsupported GPUs (Nvidia, Intel etc), then set `Fsr4GpuSupport=2 (or 3 or 4)` in **OptiScaler.ini** depending on which model _(2 is full INT8, 3 is INT8-2 for RDNA2, 4 is INT8 Lite)_
-- Added option for loading custom amdxc64.dll (@FakeMichau)
 - Clamp color inf values when using FSR 4 INT8 (@FakeMichau)
   - _INT8 builds don't handle inf colors while FP8 does. This causes a virus like glitching that spreads over the image._
+- Fixed shared memory leak of about 10 MB on every switch to FSR 4 (AMD) (@MatheusFerreiraS, @FakeMichau)
 
 ---
-
-#### Added ability to **use XeLL on non-Intel GPUs** without using XeFG (@FakeMichau)
-- _Requires using the XeFG swapchain, but FG itself is not active._
-- **_Force XeLL_** in the overlay under Fakenvapi, or `ForceXeLL=` option in **OptiScaler.ini**
-- **_Kinda irrelevant now with LL inputs/outputs_**
 
 #### Extract depth and MVs for XeSS inputs in Unreal Engine games (@FakeMichau)
 - Should allow you to use XeSS in UE games without having to worry about it being unsuitable for FG or DLSS/FSR2/FSR3
@@ -168,9 +178,11 @@
 #### Added OptiSharpen Neural sharpener (@cdozdil)
 - Small neural network sharpener trained for OptiScaler, supports DX11, DX12 & Vulkan
 - Only touches luma, same maths for SDR and HDR. Strength 0.5 is the trained strength.
+- Selection between multiple models
 
 #### **Massive code revamp, refactoring, cleaning** that will make it easier to maintain the code and add features in the future (@FakeMichau, @cdozdil)
 - _Macro additions, added IdentifyGpu, factored out DX12 shaders/downscalers into common code, refactored DX11 shaders, refactored VK shaders, refactored Vk w/Dx12 upscalers, better HDR management, more Dxgi exports enabled, a bit better resource ownership for Dx12 Imgui menu etc._
+- _Removed dead code and options_
 
 ---
 
@@ -222,3 +234,17 @@
 - Added VK_EXT_cooperative_matrix_maintenance1 when supported (@FakeMichau)
 - Rayman Legends Retold getting the UbiSlop treatment (@FakeMichau)
   - _Fixes the crashing related to custom FSR3 input_
+- Fix for a crash in Ananta (@FakeMichau)
+- Pin OptiScaler so a loader freeing the proxy can't unload it under live hooks (@cdozdil)
+- Fixed RDR2 Vulkan FG by deferring Streamline API selection (@kedaitinh12)
+- Serialize remaining hook installations and the FSR4 SDK priming transaction (@TheAutomatic)
+- Present mode override for D3D games (Proton and Windows) (@Valarck82)
+- Unwrap reshade's cmdlist and device when calling DLSS/G/D (@FakeMichau)
+- Various Dx11wDx12, DLSSG and SL improvements (@dashdogy)
+- Try loading the game's original Interposer first (@TheRazerMD)
+- Fixed crash when FreeLibrary is called from a thread without TLS (@TheRazerMD, thanks to @atiq-sm and @cdozdil)
+- Implement an ultra super MODERN theme (@FakeMichau)
+- Allow FSR4FG on Windows 10 (@FakeMichau)
+- Make vulkanCreatingSC thread_local and guard FG output Vulkan calls (@Janthor, @TheRazerMD)
+  - _Fixes inconsistent Opti overlay opening on Linux_
+- Fixed swapped render/display resolution when render size exceeds display size (@TheRazerMD)

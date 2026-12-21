@@ -12,13 +12,15 @@ deleted in the commit that resolves it, and that commit's message is its record
 (`git log --grep "OptiScaler review"`). The v10 changelog as last reviewed is
 in `optiscaler-changelog.md`, replaced at each review.
 
-reviewed: badcda70 nightly-20261220
+reviewed: 08d1e649 nightly-20261221
 
 ## Open
 
 Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recommendation>.`
 The task implements these itself; only an escalation (AGENTS.md "What the task
 decides itself") gets " Reported <date>, awaiting a decision." appended.
+
+- [ ] custom-folder-readme (08d1e649): the archive now ships OptiScaler/custom/ with "Custom Plugins README.txt" (custom upscaler/FG/RR DLLs, Config.cpp) -- install unchanged; teach bundle_nightly.arrange to leave the README out so it stops showing as new.
 
 
 ## Rules
