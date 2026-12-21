@@ -188,6 +188,24 @@ class PayloadListTests(unittest.TestCase):
                                  "OptiScaler/Licenses/XeSS_LICENSE.txt", "OptiScaler/libxess.dll"])
         self.assertEqual(dirs, ["OptiScaler", "OptiScaler/D3D12_OptiScaler", "OptiScaler/Licenses"])
 
+    def test_the_custom_dll_readme_is_left_out_with_its_folder(self):
+        # nightly-20261221 (08d1e649) ships OptiScaler/custom/ holding only a
+        # README on where players put custom upscaler/FG/RR DLLs. Like the
+        # empty plugins/, it is not installed and not reported as new.
+        with tempfile.TemporaryDirectory() as scratch:
+            extracted = Path(scratch)
+            self.nightly(extracted)
+            (extracted / "OptiScaler" / "notes.txt").unlink()
+            (extracted / "OptiScaler" / "custom").mkdir()
+            (extracted / "OptiScaler" / "custom" / "Custom Plugins README.txt").write_bytes(b"x")
+            unclassified = []
+            root = bundle_nightly.arrange(extracted, unclassified)
+            left = sorted(p.relative_to(root).as_posix() for p in root.rglob("*"))
+            files, dirs = bundle_nightly.payload_lists(root)
+        self.assertEqual(unclassified, [])
+        self.assertFalse([p for p in left if "custom" in p.lower()], left)
+        self.assertEqual(dirs, ["OptiScaler", "OptiScaler/D3D12_OptiScaler", "OptiScaler/Licenses"])
+
     def test_an_archive_without_optiscalers_folder_is_refused(self):
         with tempfile.TemporaryDirectory() as scratch:
             extracted = Path(scratch)

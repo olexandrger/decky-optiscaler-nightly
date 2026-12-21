@@ -11,8 +11,9 @@ What it does, in order:
    top, every DLL in the ``OptiScaler/`` folder next to them (dllmain.cpp,
    MainDllPath), so an install leaves a game's own DLLs of the same names alone.
    The licences move into ``OptiScaler/Licenses``; the setup scripts, the
-   Streamline fetcher, the "extract here" marker and the empty ``plugins/``
-   folder are left out (an install creates ``OptiScaler/plugins`` itself).
+   Streamline fetcher, the "extract here" marker, the empty ``plugins/``
+   folder and ``custom/`` with its README are left out (an install creates
+   ``OptiScaler/plugins`` itself).
 3. Repacks it as ``bin/OptiScaler-<version>.7z`` (plain LZMA2, which every
    archiver the plugin looks for can read) and removes the previous archive.
    The archive is never committed (bin/.gitignore): CI bundles the newest
@@ -74,6 +75,9 @@ NOT_PAYLOAD = {
     "setup_windows.bat",
     # Windows-only helper that downloads Streamline DLLs; nothing to run on a Deck.
     "Streamlined_fetcher_windows.bat",
+    # OptiScaler/custom/ (since 20261221) holds only this guide to where players
+    # put custom upscaler/FG/RR DLLs; OptiScaler needs neither it nor the folder.
+    "Custom Plugins README.txt",
 }
 
 

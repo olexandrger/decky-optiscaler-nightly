@@ -20,7 +20,6 @@ Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recom
 The task implements these itself; only an escalation (AGENTS.md "What the task
 decides itself") gets " Reported <date>, awaiting a decision." appended.
 
-- [ ] custom-folder-readme (08d1e649): the archive now ships OptiScaler/custom/ with "Custom Plugins README.txt" (custom upscaler/FG/RR DLLs, Config.cpp) -- install unchanged; teach bundle_nightly.arrange to leave the README out so it stops showing as new.
 
 
 ## Rules
