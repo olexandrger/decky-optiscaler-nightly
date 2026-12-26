@@ -74,6 +74,47 @@ def strip_comments(text):
     return re.sub(r"//[^\n]*", "", text)
 
 
+# Macros OptiScaler's sources test that its nightlies are built without. A
+# macro not listed stops the generator: whether its members are in the dll's
+# Config decides every offset after them. selftest (check_version_pin) holds
+# this against the bundled dll.
+UNDEFINED_MACROS = {
+    "OPTI_LIMITER_TEST",  # the author's sharpener comparison builds (nightly-20261226)
+}
+CONDITIONAL_RE = re.compile(r"^\s*#\s*(?P<what>ifdef|ifndef|if|elifdef|elifndef|elif|else|endif)\b\s*(?P<rest>.*)$")
+
+
+def split_compiled(text):
+    """(what the nightly compiles, what its #ifdefs leave out), comments gone.
+
+    Both keep the line count, so a line number means the same in all three.
+    """
+    active, dropped, stack = [], [], []
+    for line in strip_comments(text).split("\n"):
+        directive = CONDITIONAL_RE.match(line)
+        if directive:
+            what, macro = directive.group("what"), directive.group("rest").strip()
+            if what in ("ifdef", "ifndef"):
+                if macro not in UNDEFINED_MACROS:
+                    raise SystemExit(f"Config depends on a macro this generator does not know: {line.strip()!r}")
+                stack.append(what == "ifndef")
+            elif what == "else" and stack:
+                stack[-1] = not stack[-1]
+            elif what == "endif" and stack:
+                stack.pop()
+            else:
+                raise SystemExit(f"a preprocessor condition this generator does not know: {line.strip()!r}")
+            active.append("")
+            dropped.append("")
+            continue
+        kept = all(stack)
+        active.append(line if kept else "")
+        dropped.append("" if kept else line)
+    if stack:
+        raise SystemExit("an #ifdef without its #endif")
+    return "\n".join(active), "\n".join(dropped)
+
+
 def class_body(text, name):
     match = re.search(r"\bclass\s+%s\b[^{]*\{" % name, text)
     if not match:
@@ -537,8 +578,8 @@ def overlay_type_labels(enums):
 
 
 def main():
-    header = (REF / "Config.h").read_text(encoding="utf-8", errors="replace")
-    source = (REF / "Config.cpp").read_text(encoding="utf-8", errors="replace")
+    header, _ = split_compiled((REF / "Config.h").read_text(encoding="utf-8", errors="replace"))
+    source, _ = split_compiled((REF / "Config.cpp").read_text(encoding="utf-8", errors="replace"))
 
     members, skipped = parse_members(header, [
         (REF / name).read_text(encoding="utf-8", errors="replace")

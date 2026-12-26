@@ -1725,10 +1725,25 @@ def check_version_pin():
     import sync_optiscaler_headers
     archive = ROOT / "bin" / constants.PAYLOAD_ARCHIVE
     if archive.is_file():
-        version, commit, built = sync_optiscaler_headers.build_info(
-            sync_optiscaler_headers.dll_from_archive(archive))
+        dll = sync_optiscaler_headers.dll_from_archive(archive)
+        version, commit, built = sync_optiscaler_headers.build_info(dll)
         check("the vendored headers are the commit the bundled OptiScaler.dll was built from",
               text.startswith(commit), f"dll names {commit} ({built}), headers {text.split()[0]}")
+        # Members under an #ifdef are left out of the mirror because nightlies
+        # are built without the macro. If one is built with it, the ini keys
+        # only that code names are in the dll, and every offset after is wrong.
+        import generate_asi_layout
+        only_dropped, compiled = set(), set()
+        for name in ("Config.h", "Config.cpp"):
+            active, dropped = generate_asi_layout.split_compiled(
+                (ref.parent / name).read_text(encoding="utf-8", errors="replace"))
+            literal = r'"([A-Za-z]\w{5,})"'
+            compiled |= set(re.findall(literal, active))
+            only_dropped |= set(re.findall(literal, dropped))
+        built_in = sorted(k for k in only_dropped - compiled if k.encode() in dll)
+        check(f"what Config's #ifdefs leave out ({len(only_dropped - compiled)} names) is not in the dll",
+              not built_in, built_in)
+        check("while the keys it reads are", b"OptiSharpenModel" in dll and "OptiSharpenModel" in compiled)
     # The plugin version, release tags and "already released?" all use it.
     check("the pinned OptiScaler version carries the nightly's date",
           bool(re.search(r"-20\d{6}$", constants.OPTISCALER_VERSION)), constants.OPTISCALER_VERSION)

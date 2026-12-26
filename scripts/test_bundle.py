@@ -315,5 +315,43 @@ class ConfigEnumMemberTests(unittest.TestCase):
             generate_asi_layout.parse_members(header)
 
 
+class ConditionalMemberTests(unittest.TestCase):
+    """Members under an #ifdef the nightlies are built without are not in the
+    dll's Config (nightly-20261226 put its limiter test's under one)."""
+
+    HEADER = """
+    class Config
+    {
+        CustomOptional<int> Before { 1 };
+    #ifdef OPTI_LIMITER_TEST // test builds only
+        CustomOptional<int> LimiterPreset { 0 };
+        CustomOptional<float, NoDefault> LimiterSharpness[3];
+    #else
+        CustomOptional<bool> Instead { true };
+    #endif
+    #ifndef OPTI_LIMITER_TEST
+        CustomOptional<float> After { 1.5f };
+    #endif
+    };
+    """
+
+    def test_members_of_a_test_build_take_no_space(self):
+        import generate_asi_layout
+        active, dropped = generate_asi_layout.split_compiled(self.HEADER)
+        members, _ = generate_asi_layout.parse_members(active)
+        self.assertEqual([m["name"] for m in members], ["Before", "Instead", "After"])
+        self.assertIn("LimiterSharpness", dropped)
+        self.assertNotIn("After", dropped)
+        self.assertEqual(active.count("\n"), self.HEADER.count("\n"))
+
+    def test_an_unknown_condition_is_refused(self):
+        import generate_asi_layout
+        for condition in ("#ifdef SOMETHING_NEW", "#if defined(OPTI_LIMITER_TEST)", "#ifndef _DEBUG"):
+            with self.assertRaises(SystemExit):
+                generate_asi_layout.split_compiled(f"{condition}\nint a;\n#endif\n")
+        with self.assertRaises(SystemExit):
+            generate_asi_layout.split_compiled("#ifdef OPTI_LIMITER_TEST\nint a;\n")
+
+
 if __name__ == "__main__":
     unittest.main()
