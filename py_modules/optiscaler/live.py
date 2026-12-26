@@ -130,6 +130,25 @@ def _ini_max(section, key, fallback):
     return fallback
 
 
+def _strength(section, key, low, high, what):
+    """A float within the range the bundled OptiScaler.ini gives, else the fallback.
+
+    Refused outside it, not clamped: OptiScaler clamps what it reads from the
+    ini, but nothing clamps a value written into the running Config.
+    """
+    for option in _SCHEMA:
+        if option["section"] == section and option["key"] == key:
+            low = option["min"] if option.get("min") is not None else low
+            high = option["max"] if option.get("max") is not None else high
+
+    def encode(value):
+        number = float(str(value).strip())
+        if not low <= number <= high:  # also refuses nan
+            raise ValueError(f"not {what}: {value!r}")
+        return repr(number)
+    return encode
+
+
 def _fsr4_model(value):
     """[FSR] Fsr4Model: 0 FP8, 1 INT8, 2 INT8 RDNA2, 3 INT8 Lite."""
     model = int(float(str(value).strip()))
@@ -289,6 +308,12 @@ LIVE_FIELDS = {
     "CAS.OptiSharpenModel": LiveField("OptiSharpenModel", "i32",
                                       _index(_ini_max("CAS", "OptiSharpenModel", 3) + 1, "an OptiSharpen model"),
                                       resettable=True),
+    # Its texture boost: a plain write in the menu, read at every dispatch
+    # (RCAS_Common::FillMotionConstants, TextureBoostActive); works at sharpness 0.
+    "CAS.OptiSharpenTexture": LiveField("OptiSharpenTexture", "f32",
+                                        _strength("CAS", "OptiSharpenTexture", 0.0, 3.0,
+                                                  "an OptiSharpen texture strength"),
+                                        resettable=True),
     # The FPS overlay: exactly what OptiScaler's FPS and FPS-cycle keys write.
     "Menu.ShowFps": LiveField("ShowFps", "bool", _bool),
     "Menu.FpsOverlayType": LiveField("FpsOverlayType", "u32", _fps_overlay_type, resettable=True),

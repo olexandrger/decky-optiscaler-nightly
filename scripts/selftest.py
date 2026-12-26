@@ -794,6 +794,25 @@ def check_live_control():
         check("the OptiSharpen models offered live are exactly the bundled OptiScaler's",
               _accepts(live.LIVE_FIELDS["CAS.OptiSharpenModel"], str(sharpen_max))
               and not _accepts(live.LIVE_FIELDS["CAS.OptiSharpenModel"], str(sharpen_max + 1)), sharpen_max)
+        # The texture boost arrived in nightly-20261226; a bundle from before
+        # has no member to write, so it must not be offered live there.
+        texture_id = "CAS.OptiSharpenTexture"
+        check("the OptiSharpen texture boost is live exactly when the bundled OptiScaler has it",
+              (texture_id in live.LIVE_FIELDS) == (texture_id in bundled_keys), texture_id in bundled_keys)
+        if texture_id in live.LIVE_FIELDS:
+            consume()
+            texture = live.apply_changes(str(target), [
+                {"section": "CAS", "key": "OptiSharpenTexture", "value": "2.9"}])
+            texture_body = (target / live.CMD_FILE).read_text().splitlines()
+            check("the texture boost is a plain write, no rebuild",
+                  texture_body[1:] == ["set OptiSharpenTexture f32 2.9"] and not texture["reinit"], texture_body)
+            consume()
+            field = live.LIVE_FIELDS[texture_id]
+            top = next(float(o["max"]) for o in schema_generated.OPTIONS
+                       if o["section"] == "CAS" and o["key"] == "OptiSharpenTexture")
+            check("a texture strength outside OptiScaler's range is refused, nothing clamps a live write",
+                  _accepts(field, "0") and _accepts(field, str(top)) and not _accepts(field, str(top + 0.1))
+                  and not _accepts(field, "-0.1") and not _accepts(field, "nan"), top)
         check("an FSR 4 model OptiScaler does not have is refused",
               not _accepts(live.LIVE_FIELDS["FSR.Fsr4Model"], "4"))
         # The low latency output: a plain write, read at every low latency call.

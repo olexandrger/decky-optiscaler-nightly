@@ -100,6 +100,7 @@ SENTINELS = {
     "CAS.Enabled": "true",
     "Sharpness.Shader": "das",
     "CAS.OptiSharpenModel": "2",
+    "CAS.OptiSharpenTexture": "2.25",
     "Menu.ShowFps": "true",
     "Menu.FpsOverlayType": "2",
     "FSR.Fsr4Model": "2",
@@ -137,6 +138,7 @@ LIVE_VALUES = {
     "CAS.Enabled": "false",
     "Sharpness.Shader": "opti",
     "CAS.OptiSharpenModel": "1",  # a model every nightly has (3 is gone since 20261215)
+    "CAS.OptiSharpenTexture": "0.75",
     "Menu.ShowFps": "false",
     "Menu.FpsOverlayType": "6",
     # "auto" for a resettable field: the ASI unsets it, as the overlay's "Auto".

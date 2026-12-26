@@ -20,7 +20,6 @@ Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recom
 The task implements these itself; only an escalation (AGENTS.md "What the task
 decides itself") gets " Reported <date>, awaiting a decision." appended.
 
-- [ ] sharpen-texture-live (7c163702): new [CAS] OptiSharpenTexture (0-3, on at 1.5 by default), read at every sharpener dispatch (RCAS_Common.cpp), a plain write in the menu -- make it live beside the OptiSharpen model, refusing values outside the range.
 
 ## Rules
 
