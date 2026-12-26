@@ -12,7 +12,7 @@ deleted in the commit that resolves it, and that commit's message is its record
 (`git log --grep "OptiScaler review"`). The v10 changelog as last reviewed is
 in `optiscaler-changelog.md`, replaced at each review.
 
-reviewed: 586c83c8 nightly-20261225
+reviewed: 7c163702 nightly-20261226
 
 ## Open
 
@@ -20,7 +20,7 @@ Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recom
 The task implements these itself; only an escalation (AGENTS.md "What the task
 decides itself") gets " Reported <date>, awaiting a decision." appended.
 
-
+- [ ] sharpen-texture-live (7c163702): new [CAS] OptiSharpenTexture (0-3, on at 1.5 by default), read at every sharpener dispatch (RCAS_Common.cpp), a plain write in the menu -- make it live beside the OptiSharpen model, refusing values outside the range.
 
 ## Rules
 
