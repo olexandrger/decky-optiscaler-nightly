@@ -12,7 +12,7 @@ deleted in the commit that resolves it, and that commit's message is its record
 (`git log --grep "OptiScaler review"`). The v10 changelog as last reviewed is
 in `optiscaler-changelog.md`, replaced at each review.
 
-reviewed: 7c163702 nightly-20261226
+reviewed: 7e008081 nightly-20261227
 
 ## Open
 
@@ -20,6 +20,7 @@ Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recom
 The task implements these itself; only an escalation (AGENTS.md "What the task
 decides itself") gets " Reported <date>, awaiting a decision." appended.
 
+- [ ] wrapped-custom-note (7e008081): OptiScaler.ini wraps VulkanUpscaler's custom-upscaler note over two lines -- generate_schema.py will keep the lines together, so the description in All settings is not shown out of order.
 
 ## Rules
 
