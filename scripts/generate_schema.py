@@ -175,9 +175,27 @@ def find_numeric_choices(comments):
 CUSTOM_FOLDER_RE = re.compile(r"^or the name of\b", re.I)
 
 
+def custom_notes(comments):
+    """The custom-upscaler note's lines, in order.
+
+    A line ending in a comma goes on in the next one (VulkanUpscaler since
+    2026-12-27: "... if it has no Vulkan support)," / "the first one it has is
+    used"); left behind, that rest was put in front of the note. The line that
+    states the default is the spec, never part of the note.
+    """
+    notes, going_on = [], False
+    for line in comments:
+        if CUSTOM_FOLDER_RE.match(line.strip()) or (going_on and not DEFAULT_RE.search(line)):
+            notes.append(line)
+            going_on = line.rstrip().endswith(",")
+        else:
+            going_on = False
+    return notes
+
+
 def infer(key, comments):
     """Infer {type, options, min, max, default} for a key from its comments."""
-    asides = [c for c in comments if CUSTOM_FOLDER_RE.match(c.strip())]
+    asides = custom_notes(comments)
     if asides:
         comments = [c for c in comments if c not in asides]
         # A spec line that only states the default borrows the value list from

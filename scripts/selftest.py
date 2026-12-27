@@ -203,6 +203,18 @@ async def run():
             check(f"{key} is a choice of backends, not free text",
                   picker["type"] == "enum" and {"dlss", "xess"} <= set(picker.get("options") or []),
                   f"{picker['type']} {picker.get('options')}")
+        # nightly-20261227 wraps that note over two lines, and its end was shown
+        # before its start.
+        import generate_schema  # noqa: E402
+        wrapped, notes = generate_schema.infer("VulkanUpscaler", [
+            "Select Upscaler for Vulkan games",
+            "fsr22 (native VK), ffx_12 (FSR 2.3; 3.1; 4.x), dlss - Default (auto) is fsr22",
+            "or the name of a custom upscaler with 'ffx' (VKon12) or 'dlss' (VKon12 if it has no Vulkan support),",
+            "the first one it has is used"])
+        check("a custom upscaler note over two lines stays in order",
+              wrapped.get("options") == ["fsr22", "ffx_12", "dlss"] and wrapped["default"] == "fsr22"
+              and [n.split()[0] for n in notes] == ["Select", "or", "the"],
+              f"{wrapped} {notes}")
         dx12 = by_id[("Upscalers", "Dx12Upscaler")]
         check("ffx documented as also serving FSR 4",
               "4.x" in (dx12.get("optionLabels") or {}).get("ffx", ""),

@@ -20,7 +20,6 @@ Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recom
 The task implements these itself; only an escalation (AGENTS.md "What the task
 decides itself") gets " Reported <date>, awaiting a decision." appended.
 
-- [ ] wrapped-custom-note (7e008081): OptiScaler.ini wraps VulkanUpscaler's custom-upscaler note over two lines -- generate_schema.py will keep the lines together, so the description in All settings is not shown out of order.
 
 ## Rules
 
