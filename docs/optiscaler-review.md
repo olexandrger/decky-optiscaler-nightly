@@ -12,7 +12,7 @@ deleted in the commit that resolves it, and that commit's message is its record
 (`git log --grep "OptiScaler review"`). The v10 changelog as last reviewed is
 in `optiscaler-changelog.md`, replaced at each review.
 
-reviewed: 43c528c9 nightly-20261228
+reviewed: 17fca3b9 nightly-20261229
 
 ## Open
 
