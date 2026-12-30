@@ -17,7 +17,7 @@ reviewed: ae7530cf nightly-20261230
 ## Open
 
 Each line: `- [ ] <id> (<OptiScaler commit>): <what it is> -- <verdict and recommendation>.`
-The task implements these itself; only an escalation (AGENTS.md "What the task
+The weekly task implements all of these itself, in the run that queues them; only an escalation (AGENTS.md "What the task
 decides itself") gets " Reported <date>, awaiting a decision." appended.
 
 

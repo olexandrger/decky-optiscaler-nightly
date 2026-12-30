@@ -28,9 +28,9 @@ What the fork adds on top of upstream:
   OptiScaler than the bundled one;
 - fixes and ideas ported from upstream one commit at a time (never rebased),
   tracked in `docs/upstream-review.md`;
-- what each OptiScaler nightly adds is reviewed daily, tracked in
+- what each OptiScaler nightly adds is reviewed weekly, tracked in
   `docs/optiscaler-review.md`;
-- `.github/workflows/nightly.yml` builds, tests and releases, started daily by a
+- `.github/workflows/nightly.yml` builds, tests and releases, started weekly by a
   Claude scheduled task that also fixes what a new nightly breaks; the 10 newest
   releases are kept.
 
@@ -198,13 +198,13 @@ python3 scripts/upstream_review.py check    # the record parses and keeps to its
 history so the marker is no longer on it, `new` stops and says so: review from
 the merge base by hand, then set the marker again.
 
-A day's upstream commits are dealt with that day, not one item a day (one
-audit commit held 15 findings): every finding is sorted when it is read, as
-ported now, not applicable, or (rarely, see "What the task decides itself")
-escalated to the owner, and everything to port is ported that same day. Small steps stay where they matter: one finding,
-one `Port:` commit, its own test that fails without the fix, so a bad port is
-reverted alone. Only escalations, and what a day's cap (about 10 changes)
-leaves for the next day, stay in the queue.
+A week's upstream commits are dealt with in that week's run, however many
+findings they hold (one audit commit held 15): every finding is sorted when it
+is read, as ported now, not applicable, or (rarely, see "What the task decides
+itself") escalated to the owner, and everything to port is ported in that same
+run. Small steps stay where they matter: one finding, one `Port:` commit, its
+own test that fails without the fix, so a bad port is reverted alone. Only
+escalations, and a port that failed its checks or validation, stay in the queue.
 
 ## Following OptiScaler (what a nightly adds)
 
@@ -212,7 +212,7 @@ A nightly can add what the plugin should follow or use without failing a
 single check: OptiScaler 10's own `OptiScaler/` folder, Dynamic MFG, OptiSharpen
 and XeFG's real multiplier limit all arrived that way and were found only by
 reading its changelog by hand. So each release run also prints what changed in
-OptiScaler since the last review, and the daily task reviews it.
+OptiScaler since the last review, and the weekly task reviews it.
 
 - `scripts/optiscaler_review.py delta` (nightly.yml, step "What OptiScaler
   changed"; in the log between `=== OptiScaler review delta ===` and its end
@@ -229,16 +229,17 @@ OptiScaler since the last review, and the daily task reviews it.
   the open items and standing rules, nothing else: one line each, at most 12
   open items and 12 rules, under 7 KB (`optiscaler_review.py check`, in
   selftest). A resolved item is deleted in the commit that resolves it, whose
-  message is its record (`git log --grep "OptiScaler review"`); a full queue is
-  worked down by the task (most important first), never grown. A rule says what is never queued, so
+  message is its record (`git log --grep "OptiScaler review"`); the limits
+  keep the file short, not the work: what a week brings beyond them is named in
+  the review commit and implemented in the same run. A rule says what is never queued, so
   the same kind of thing is not looked at twice; fold rules rather than add.
   `docs/optiscaler-changelog.md` is the changelog as last reviewed, replaced by
   `mark`, so it never grows beyond OptiScaler's own text.
 - The task queues what needs this plugin to change (a live candidate, checked
   against OptiScaler's consumer code and its menu as "Live editing" says, a
   layout or path change, a runtime limit the panel should know, a setting that
-  matters on a Deck) and then decides and implements it itself the same day,
-  within the day's cap, as one `OptiScaler follow: <id>` commit each (a test
+  matters on a Deck) and then decides and implements it itself in the same run,
+  as one `OptiScaler follow: <id>` commit each (a test
   that fails without it, the checks it touches), deleting its line in that
   commit. Only what "What the task decides itself" escalates waits for the
   owner. What breaks a check is not an item; it is the release step's
@@ -369,10 +370,10 @@ host). Whether it renders under Proton, which FSR 4 model it creates, whether a
 live change shows on screen and whether the menu key reaches the game can only
 be checked on a Deck: `OptiScaler.log` in the game folder is the source of truth.
 
-## Automatic fixes (and the daily release)
+## Automatic fixes (and the weekly release)
 
-GitHub has no schedule for this repo. A daily Claude scheduled task (07:23
-Vilnius, after OptiScaler-nightly's 04:00 UTC build) is what releases:
+GitHub has no schedule for this repo. A weekly Claude scheduled task (Mondays
+07:23 Vilnius, after OptiScaler-nightly's 04:00 UTC build) is what releases:
 
 1. It starts "Bundle OptiScaler nightly" (`nightly.yml`, newest nightly) through
    the API and waits for it. Released, or nothing new: done, silently.
@@ -383,7 +384,7 @@ Vilnius, after OptiScaler-nightly's 04:00 UTC build) is what releases:
 3. It starts `nightly.yml` again **pinned to the same nightly** (`nightly`
    input). That run re-runs every check on exactly the build the fix was made
    for and releases it; a newer nightly published meanwhile waits for the next
-   day. If that run fails too, it reverts its commit and reports.
+   run. If that run fails too, it reverts its commit and reports.
 4. Only once the release is settled (released, nothing new, or the fix and its
    pinned run done; not after a failure it reported), the OptiScaler step
    ("Following OptiScaler"): it reads the delta in that release run's log,
@@ -394,20 +395,32 @@ Vilnius, after OptiScaler-nightly's 04:00 UTC build) is what releases:
    (listed in the review commit's message with the reason, never in the file),
    or escalated (queued, reported). `mark` moves the marker, as one commit
    `Upstream review: <old>..<new>`.
-5. Then **the day's changes**: the OptiScaler items (`OptiScaler follow:`) and
-   upstream ports (`Port:`), what the queues hold left over from the day before
-   first, then today's, about 10 in all. Each is
-   checked against the fork's code first (one that does not apply is deleted
-   from the queue with the reason in the commit), fixed the fork's way with a
-   test that fails without it, run against the checks it touches, and
-   committed as `Port: ...`, deleting its queue line in the same commit. Once
-   the day's ports are in, every check runs once; a port that breaks one is
-   dropped (its item reopened with why) and the rest are pushed together, so
-   `build.yml` runs once. If that run fails, the task reverts all of the day's
-   ports, reopens their items and reports. Features, UI changes and live-field
-   changes are decided by the task (see below); only escalations are left
-   unported and reported. The changes are released by the next day's run
-   (`main` has commits since the last release).
+5. Then **the week's changes**: every open OptiScaler item (`OptiScaler
+   follow:`) and upstream port (`Port:`), those left from earlier runs first,
+   with no limit on how many. Each is checked against the fork's code first
+   (one that does not apply is deleted from the queue with the reason in the
+   commit), gets a short spec with pass/fail acceptance criteria, is fixed the
+   fork's way with a test that fails without it, run against the checks it
+   touches, and committed alone, deleting its queue line in the same commit.
+   Once they are in, every check runs once and the batch is validated (below);
+   a change that fails either is fixed or dropped (its item reopened with why)
+   and the rest are pushed together, so `build.yml` runs once. Many changes may
+   go in several batches, each checked and validated before its push. If that
+   run fails, the task reverts the batch, reopens its items and reports.
+   Features, UI changes and live-field changes are decided by the task (see
+   below); only escalations are left unported and reported.
+6. When those changes are green in `build.yml`, it starts `nightly.yml` once
+   more, pinned to the nightly steps 1-3 settled on, so they are released in the same
+   run (`main` has commits since the last release). Review commits alone do not
+   start one.
+
+One agent orchestrates: it owns the plan, every decision, edit, commit and push,
+and implements one change at a time (parallel writers would conflict over shared
+files and generated snapshots). Read-only subagents help with the reading only
+when a week brings a lot of it. Before an autofix or the week's code changes are
+pushed, a fresh subagent that did not write them validates them against their
+specs and this file, with evidence, and confirms that each new test fails
+without its change. A quiet week needs neither.
 
 A failure of `test_live_asi.py` is maintained like any other (usually
 `generate_asi_layout.py` meeting a new kind of Config member or a new way
@@ -416,11 +429,13 @@ A failure of `test_live_asi.py` is maintained like any other (usually
 layout checks. A failure of the check against OptiScaler's own menu is fixed
 the conservative way: the setting leaves `LIVE_FIELDS` and waits for a restart
 (or, where OptiScaler has a shortcut key for it, the panel presses that key as
-frame generation on does); never by adding to `benign` or touching `State`. It never force-pushes or touches tags and releases itself, makes at most
-one autofix and about 10 ports a day, and stops with a report instead of pushing when an autofix
-did not help or the fix needs escalating. A transient failure (GitHub 5xx, DNS,
-apt mirrors) gets one retry of the same run; it only reports when that keeps
-happening. It messages only when a human is needed.
+frame generation on does); never by adding to `benign` or touching `State`. It never
+force-pushes or touches tags and releases itself, makes at most one autofix
+commit a run (a guard against pushing one failed fix after another), and stops
+with a report instead of pushing when an autofix did not help or the fix needs
+escalating. A transient failure (GitHub 5xx, DNS, apt mirrors) gets one retry of
+the same run at once and another 30 minutes later; if the week's nightly still
+cannot be released, it reports. It messages only when a human is needed.
 
 ### What the task decides itself
 
